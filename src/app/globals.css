@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Design tokens. Dark is the only theme in Phase 1. */
+@theme {
+  --color-bg: #0a0b0d;
+  --color-surface: #111317;
+  --color-raised: #1b1e24;
+  --color-line: #23272f;
+  --color-fg: #e7e9ee;
+  --color-muted: #8b93a1;
+  --color-up: #35c48a;
+  --color-down: #f26669;
+  --color-warn: #e8b04b;
+  --color-ai: #8b8cf8;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+:root { color-scheme: dark; }
+body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--color-ai); outline-offset: 2px; }
