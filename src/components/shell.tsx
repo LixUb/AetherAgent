@@ -1,11 +1,14 @@
 import { Bell, Bot, Briefcase, LayoutDashboard, Newspaper, Search } from "lucide-react";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { NavLink } from "./nav-link";
 
 // Unbuilt modules are shown as disabled, with the phase that delivers them.
+const PAGES = [
+  { label: "Market", icon: LayoutDashboard, href: "/" },
+  { label: "Stock explorer", icon: Search, href: "/stocks" },
+  { label: "News", icon: Newspaper, href: "/news" },
+] as const;
 const PLANNED = [
-  { label: "Stock explorer", icon: Search, phase: 2 },
-  { label: "News", icon: Newspaper, phase: 2 },
   { label: "AI research", icon: Bot, phase: 3 },
   { label: "Portfolio", icon: Briefcase, phase: 4 },
   { label: "Alerts", icon: Bell, phase: 4 },
@@ -17,9 +20,11 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="border-b border-line bg-surface md:border-r md:border-b-0">
         <p className="px-4 py-4 font-semibold tracking-tight">AetherAgent</p>
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-2 pb-2 text-sm md:flex-col">
-          <Link href="/" className="flex shrink-0 items-center gap-2 rounded bg-raised px-3 py-2">
-            <LayoutDashboard className="size-4" aria-hidden /> Market
-          </Link>
+          <Suspense>
+            {PAGES.map(({ label, icon: Icon, href }) => (
+              <NavLink key={href} href={href}><Icon className="size-4" aria-hidden /> {label}</NavLink>
+            ))}
+          </Suspense>
           {PLANNED.map(({ label, icon: Icon, phase }) => (
             <span key={label} aria-disabled="true" className="flex shrink-0 items-center gap-2 px-3 py-2 text-muted">
               <Icon className="size-4" aria-hidden /> {label}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { attempt } from "@/lib/attempt";
 import { fmtCompact, fmtDateTime, fmtNumber, fmtSigned, toneOf } from "@/lib/format";
 import { breadth, movers } from "@/lib/market/analytics";
 import { getIndex, getIndexHistory, getTrackedQuotes } from "@/lib/market/service";
@@ -7,15 +8,6 @@ import { RANGES, rangeSchema, type Quote, type Sourced } from "@/lib/market/type
 import { TRACKED_SYMBOLS } from "@/lib/market/universe";
 import { LineChart } from "./line-chart";
 import { Message, Panel } from "./panel";
-
-async function attempt<T>(load: () => Promise<T>): Promise<T | null> {
-  try {
-    return await load();
-  } catch (error) {
-    console.error("[market]", error);
-    return null;
-  }
-}
 
 const Unavailable = () => <Message>Data unavailable from the provider right now. Reload to retry.</Message>;
 
@@ -74,7 +66,7 @@ function QuoteTable({ quotes, metric }: { quotes: Quote[]; metric: "change" | "v
       <tbody className="divide-y divide-line">
         {quotes.map((q) => (
           <tr key={q.symbol}>
-            <th scope="row" className="py-2 text-left font-mono font-medium" title={q.name}>{q.symbol}</th>
+            <th scope="row" className="py-2 text-left font-mono font-medium" title={q.name}><Link href={`/stocks/${q.symbol}`} className="hover:underline">{q.symbol}</Link></th>
             <td className="py-2 text-right font-mono">{fmtNumber(q.price)}</td>
             <td className={`py-2 pl-3 text-right font-mono ${metric === "change" ? toneOf(q.changePct) : "text-muted"}`}>
               {metric === "change" ? `${fmtSigned(q.changePct)}%` : fmtCompact(q.volume)}

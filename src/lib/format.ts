@@ -9,3 +9,6 @@ export const fmtCompact = (n: number | null) => (n === null ? "n/a" : compact.fo
 export const fmtDateTime = (d: Date) => `${dateTime.format(d)} WIB`;
 export const fmtSigned = (n: number) => `${n > 0 ? "+" : ""}${number.format(n)}`;
 export const toneOf = (n: number) => (n > 0 ? "text-up" : n < 0 ? "text-down" : "text-muted");
+
+export const fmtOpt = (n: number | null) => (n === null ? "n/a" : number.format(n));
+export const fmtPct = (n: number | null) => (n === null ? "n/a" : `${number.format(n * 100)}%`);

@@ -31,3 +31,21 @@ export async function getTrackedQuotes() {
   cacheLife("minutes");
   return wrap(await provider.getQuotes(TRACKED_SYMBOLS));
 }
+
+export async function getBars(symbol: string) {
+  "use cache";
+  cacheLife("minutes");
+  return wrap(await provider.getBars(symbol));
+}
+
+export async function getFundamentals(symbol: string) {
+  "use cache";
+  cacheLife("hours");
+  return wrap(await provider.getFundamentals(symbol));
+}
+
+export async function getStatements(symbol: string) {
+  "use cache";
+  cacheLife("days");
+  return wrap(await provider.getStatements(symbol));
+}
