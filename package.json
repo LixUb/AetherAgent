@@ -3,18 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H localhost",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H localhost",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/market/*.test.ts src/lib/news/*.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/market/*.test.ts src/lib/news/*.test.ts src/lib/agent/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "dev:webpack": "next dev --webpack",
+    "dev:webpack": "next dev --webpack -H localhost",
     "check:live": "tsx --conditions=react-server scripts/check-live.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.2",
     "geist": "^1.10.0",

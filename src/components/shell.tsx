@@ -7,9 +7,9 @@ const PAGES = [
   { label: "Market", icon: LayoutDashboard, href: "/" },
   { label: "Stock explorer", icon: Search, href: "/stocks" },
   { label: "News", icon: Newspaper, href: "/news" },
+  { label: "AI research", icon: Bot, href: "/research" },
 ] as const;
 const PLANNED = [
-  { label: "AI research", icon: Bot, phase: 3 },
   { label: "Portfolio", icon: Briefcase, phase: 4 },
   { label: "Alerts", icon: Bell, phase: 4 },
 ];

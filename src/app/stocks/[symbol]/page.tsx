@@ -126,6 +126,12 @@ async function Stock({ params, searchParams }: PageProps<"/stocks/[symbol]">) {
         ) : <Message>Statement history unavailable.</Message>}
       </Panel>
 
+      <p className="text-sm">
+        <Link className="text-ai hover:underline" href={`/research?prompt=${encodeURIComponent(`Analyze ${symbol}: fundamentals, valuation, technical trend, recent news, risks, catalysts, and bull, base and bear scenarios.`)}`}>
+          Analyze {symbol} with AI
+        </Link>
+      </p>
+
       <Panel title="Related news" note="Matched by ticker or company name in recent headlines">
         <NewsList items={related} empty={news ? "No recent headlines mention this company." : "News unavailable."} />
       </Panel>

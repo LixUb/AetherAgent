@@ -1,5 +1,5 @@
 {
-  "id": "bd0e09d6-3cbf-462a-b507-64e09fad5fe6",
+  "id": "6f9a9a3f-4ec6-4133-9244-e7fb82af2223",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -40,6 +40,20 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'queued'"
+        },
+        "transcript": {
+          "name": "transcript",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "events": {
+          "name": "events",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -714,6 +728,18 @@
         },
         "tool": {
           "name": "tool",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ref": {
+          "name": "ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "call_id": {
+          "name": "call_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true

@@ -1,6 +1,6 @@
 # AetherAgent
 
-Market intelligence for the Indonesia Stock Exchange. **Status: Phase 2 (market intelligence).**
+Market intelligence for the Indonesia Stock Exchange. **Status: Phase 3 (AI agent).**
 
 ## Run
 
@@ -8,7 +8,22 @@ Market intelligence for the Indonesia Stock Exchange. **Status: Phase 2 (market 
     cp .env.example .env.local
     npm run dev          # http://localhost:3000
 
-Needs Node 22+. The dashboard runs without a database.
+Needs Node 22+.
+
+## AI agent
+
+Set in `.env.local`, then restart:
+
+    OPENROUTER_API_KEY=your key
+    OPENROUTER_MODEL=a model that supports tools
+
+Models: https://openrouter.ai/models?supported_parameters=tools. Open http://localhost:3000/research.
+The agent only answers requests from this machine because there is no login yet. Do not deploy it publicly.
+
+## Database
+
+Nothing to install: leave `DATABASE_URL` empty and data is stored in `./.data`. To use a PostgreSQL
+server, set `DATABASE_URL`. Migrations run automatically on first use.
 
 ## Check the real data sources
 
@@ -21,11 +36,6 @@ Prints OK or FAIL for every Yahoo and ANTARA call. Run it once before trusting t
 Delete `node_modules`, run `npm cache clean --force`, then `npm install`. If it still fails, install the
 Microsoft Visual C++ Redistributable (x64), or use `npm run dev:webpack` (slower, no native compiler needed).
 
-## Database
-
-    export DATABASE_URL=postgres://user:password@localhost:5432/aetheragent
-    npm run db:migrate
-
 ## Checks
 
     npm test && npm run typecheck && npm run lint && npm run build
@@ -36,12 +46,12 @@ Microsoft Visual C++ Redistributable (x64), or use `npm run dev:webpack` (slower
 - Stock explorer: fundamental, technical and market cap filters, sorting, comparison of 2 to 4 stocks
 - Stock pages: candlesticks, volume, MA20/50/200, Bollinger, RSI, MACD, support and resistance, fundamentals, annual statements, related headlines
 - News: ANTARA feeds, filtered by keyword, ticker, category and date
-- Database schema and first migration (not used by the app yet)
+- AI research: planning, 11 tools, parallel calls, retries, cancel, approval before saving, saved conversations, reports and watchlists, audit log
 
 ## Not built yet
 
-AI agent, AI stock insights, news summaries, sentiment and price comparison (Phase 3); accounts,
-watchlists, portfolio, alerts (Phase 4); GSAP, Motion, Lenis (Phase 5).
+Price alerts and scheduled monitoring (they need a background scheduler), accounts, watchlist editing,
+portfolio (Phase 4); GSAP, Motion, Lenis (Phase 5).
 
 ## Data caveats
 

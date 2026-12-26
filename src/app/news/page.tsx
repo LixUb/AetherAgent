@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { NewsList } from "@/components/news-list";
@@ -48,6 +49,11 @@ async function News({ searchParams }: Pick<PageProps<"/news">, "searchParams">) 
         <input name="since" type="date" defaultValue={since} aria-label="Published since" className={field} />
         <button className="rounded border border-line bg-raised px-3 text-sm">Filter</button>
       </form>
+      <p className="text-sm">
+        <Link className="text-ai hover:underline" href={`/research?prompt=${encodeURIComponent(`Summarize the latest financial news${company ? ` about ${company}` : ""}, note sentiment and possible market-moving events, and compare with recent price movement.`)}`}>
+          Summarize with AI
+        </Link>
+      </p>
       <Panel title={`Headlines (${items.length})`} note="Latest items from ANTARA feeds. Categories are assigned by keyword.">
         <p className={`mb-3 text-xs ${news.mock ? "text-warn" : "text-muted"}`}>
           {news.mock ? "MOCK DATA, not real news · " : ""}fetched {fmtDateTime(news.fetchedAt)}

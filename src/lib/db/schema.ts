@@ -81,6 +81,10 @@ export const agentTasks = pgTable("agent_tasks", {
   objective: text().notNull(),
   plan: jsonb(),
   status: taskStatus().notNull().default("queued"),
+  /** Model messages, kept so a task can resume after approval. */
+  transcript: jsonb().notNull().default([]),
+  /** What the user saw, for replay. */
+  events: jsonb().notNull().default([]),
   createdAt: createdAt(),
 });
 
@@ -89,6 +93,8 @@ export const toolExecutions = pgTable("tool_executions", {
   id: id(),
   taskId: uuid().notNull().references(() => agentTasks.id, { onDelete: "cascade" }),
   tool: text().notNull(),
+  ref: text().notNull(),
+  callId: text().notNull(),
   input: jsonb().notNull(),
   output: jsonb(),
   error: text(),
