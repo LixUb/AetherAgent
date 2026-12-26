@@ -93,7 +93,7 @@ async function Results({ searchParams }: Pick<PageProps<"/stocks">, "searchParam
         </form>
       </Panel>
 
-      <Panel title={`Results (${rows.length})`} note="Tick 2 to 4 stocks, then Compare. Watchlists arrive in Phase 4.">
+      <Panel title={`Results (${rows.length})`} note="Tick 2 to 4 stocks, then Compare. Manage saved stocks under Watchlists.">
         {first && <Source source={first.source} mock={first.mock} fetchedAt={fmtDateTime(first.fetchedAt)} />}
         {rows.length ? (
           <form action="/compare">

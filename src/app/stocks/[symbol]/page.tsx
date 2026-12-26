@@ -97,7 +97,8 @@ async function Stock({ params, searchParams }: PageProps<"/stocks/[symbol]">) {
               ["PER", fmtOpt(d.per)], ["PBV", fmtOpt(d.pbv)], ["EPS", fmtOpt(d.eps)], ["Dividend yield", fmtPct(d.dividendYield)],
               ["ROE", fmtPct(d.roe)], ["ROA", fmtPct(d.roa)], ["DER (x)", fmtOpt(d.der)], ["Current ratio", fmtOpt(d.currentRatio)],
               ["Revenue growth", fmtPct(d.revenueGrowth)], ["Net income growth", fmtPct(d.earningsGrowth)],
-              ["Operating cash flow", fmtCompact(d.operatingCashFlow)], ["Free cash flow", fmtCompact(d.freeCashFlow)],
+              [`Operating cash flow, TTM (${d.financialCurrency ?? d.currency})`, fmtCompact(d.operatingCashFlow)],
+              [`Free cash flow, TTM (${d.financialCurrency ?? d.currency})`, fmtCompact(d.freeCashFlow)],
             ]} />
             {d.financialCurrency && d.financialCurrency !== d.currency && (
               <p className="mt-3 text-xs text-warn">Statements are in {d.financialCurrency}, so PER, PBV and EPS are hidden to avoid mixing currencies.</p>
@@ -130,6 +131,8 @@ async function Stock({ params, searchParams }: PageProps<"/stocks/[symbol]">) {
         <Link className="text-ai hover:underline" href={`/research?prompt=${encodeURIComponent(`Analyze ${symbol}: fundamentals, valuation, technical trend, recent news, risks, catalysts, and bull, base and bear scenarios.`)}`}>
           Analyze {symbol} with AI
         </Link>
+        <Link className="ml-4 text-muted hover:underline" href={`/alerts?symbol=${symbol}`}>Set alert</Link>
+        <Link className="ml-4 text-muted hover:underline" href="/watchlists">Watchlists</Link>
       </p>
 
       <Panel title="Related news" note="Matched by ticker or company name in recent headlines">

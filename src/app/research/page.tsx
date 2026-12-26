@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ReportCard } from "@/components/agent-view";
@@ -7,7 +6,10 @@ import { Message, Panel, Skeleton } from "@/components/panel";
 import { Research } from "@/components/research";
 import { attempt } from "@/lib/attempt";
 import { llmFromEnv } from "@/lib/agent/session";
-import { localUserId, workspace } from "@/lib/agent/store";
+import { workspace } from "@/lib/agent/store";
+import { removeReport } from "@/app/actions";
+import { linkButton } from "@/components/form";
+import { requireUser } from "@/lib/auth/session";
 
 export default function ResearchPage({ searchParams }: PageProps<"/research">) {
   return (
@@ -23,7 +25,8 @@ export default function ResearchPage({ searchParams }: PageProps<"/research">) {
 async function Body({ searchParams }: Pick<PageProps<"/research">, "searchParams">) {
   await connection();
   const { prompt } = await searchParams;
-  const data = await attempt(async () => workspace(await localUserId()));
+  const user = await requireUser();
+  const data = await attempt(() => workspace(user.id));
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -35,7 +38,7 @@ async function Body({ searchParams }: Pick<PageProps<"/research">, "searchParams
         )}
         <Research initialPrompt={typeof prompt === "string" ? prompt.slice(0, 4000) : ""} />
       </div>
-      <aside className="space-y-4">
+      <aside aria-label="Workspace" className="space-y-4">
         {!data ? <Panel title="Workspace"><Message>The database is unavailable. Check the terminal; if you do not run PostgreSQL, leave DATABASE_URL empty.</Message></Panel> : (
           <>
             <Panel title="Conversations">
@@ -43,12 +46,14 @@ async function Body({ searchParams }: Pick<PageProps<"/research">, "searchParams
             </Panel>
             <Panel title="Saved reports">
               {data.reports.length ? data.reports.map((r) => (
-                <details key={r.id} className="text-sm"><summary className="cursor-pointer truncate">{r.report.title}</summary><ReportCard report={r.report} /></details>
-              )) : <Message>None yet.</Message>}
-            </Panel>
-            <Panel title="Watchlists">
-              {data.watchlists.length ? data.watchlists.map((w) => (
-                <p key={w.id} className="text-sm">{w.name}: {w.symbols.map((s) => <Link key={s} href={`/stocks/${s}`} className="mr-2 font-mono hover:underline">{s}</Link>)}</p>
+                <details key={r.id} className="text-sm">
+                  <summary className="cursor-pointer truncate">{r.report.title}</summary>
+                  <div className="my-2 flex gap-3">
+                    <a href={`/api/reports/${r.id}`} download className={linkButton}>Download Markdown</a>
+                    <form action={removeReport}><input type="hidden" name="id" value={r.id} /><button className={linkButton}>Delete</button></form>
+                  </div>
+                  <ReportCard report={r.report} />
+                </details>
               )) : <Message>None yet.</Message>}
             </Panel>
           </>

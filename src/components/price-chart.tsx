@@ -59,5 +59,5 @@ export function PriceChart({ bars, visible }: { bars: ChartBar[]; visible: numbe
     return () => chart.remove();
   }, [bars, visible]);
 
-  return <div ref={ref} className="h-[620px] w-full" role="img" aria-label="Candlestick chart with volume, RSI and MACD" />;
+  return <div ref={ref} data-lenis-prevent className="h-[620px] w-full" role="group" aria-label="Candlestick chart with volume, RSI and MACD" />;
 }

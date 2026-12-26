@@ -22,3 +22,12 @@
 :root { color-scheme: dark; }
 body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); }
 :focus-visible { outline: 2px solid var(--color-ai); outline-offset: 2px; }
+
+button, [role="button"], summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button { transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+button:not(:disabled):hover { border-color: var(--color-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

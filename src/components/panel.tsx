@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { Reveal } from "./motion/reveal";
 
 export function Panel({ title, note, action, children }: {
   title: string; note?: string; action?: ReactNode; children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-lg border border-line bg-surface">
+    <Reveal>
+    <section aria-label={title} className="min-w-0 rounded-lg border border-line bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div>
           <h2 className="text-sm font-medium">{title}</h2>
@@ -14,6 +16,7 @@ export function Panel({ title, note, action, children }: {
       </header>
       <div className="p-4">{children}</div>
     </section>
+    </Reveal>
   );
 }
 

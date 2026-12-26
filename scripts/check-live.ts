@@ -1,6 +1,6 @@
 // Verifies the real data sources from your machine: npm run check:live
 import { technicalSnapshot } from "../src/lib/market/indicators";
-import { yahooProvider as y } from "../src/lib/market/providers/yahoo";
+import { statementRows, yahooProvider as y } from "../src/lib/market/providers/yahoo";
 import { TRACKED_SYMBOLS } from "../src/lib/market/universe";
 import { fetchFeed, FEED_LIST } from "../src/lib/news/service";
 
@@ -23,7 +23,16 @@ async function main() {
       return { count: bars.length, ...technicalSnapshot(bars.map((b) => b.close)) };
     });
     await check(`${s} fundamentals`, () => y.getFundamentals(s));
-    await check(`${s} statements`, async () => (await y.getStatements(s)).at(-1) ?? "none");
+    await check(`${s} statements`, async () => {
+      const latest = (await y.getStatements(s)).at(-1);
+      if (!latest) throw new Error("no statements returned");
+      // Revenue exists for every listed company: if it is missing, show the field names received.
+      if (latest.revenue === null) {
+        const fields = new Set((await statementRows(s)).flat().flatMap(Object.keys));
+        throw new Error(`revenue missing. Related fields: ${[...fields].filter((f) => /revenue|income|interest/i.test(f)).join(", ")}`);
+      }
+      return latest;
+    });
   }
   for (const feed of FEED_LIST) {
     await check(feed[0], async () => {

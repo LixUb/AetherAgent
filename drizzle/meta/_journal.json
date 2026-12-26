@@ -8,6 +8,13 @@
       "when": 1798243196387,
       "tag": "0000_wet_cerebro",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798266455048,
+      "tag": "0001_military_magus",
+      "breakpoints": true
     }
   ]
 }

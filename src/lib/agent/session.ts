@@ -64,9 +64,9 @@ async function drive(
 }
 
 export async function startRun(
+  userId: string,
   input: { message: string; conversationId?: string }, signal: AbortSignal, send: (e: AgentEvent) => void,
 ) {
-  const userId = await store.localUserId();
   const task = await store.createTask(userId, input.conversationId, input.message);
   const user: AgentEvent = { type: "user", text: input.message };
   send({ type: "meta", conversationId: task.conversationId, taskId: task.taskId });
@@ -78,13 +78,13 @@ export async function startRun(
 }
 
 export async function resolveApproval(
+  userId: string,
   input: { taskId: string; executionId: string; approved: boolean }, signal: AbortSignal, send: (e: AgentEvent) => void,
 ) {
   if (busy.has(input.taskId)) throw new Error("This task is already running");
   busy.add(input.taskId);
   try {
-    const userId = await store.localUserId();
-    const task = await store.getTask(input.taskId);
+    const task = await store.getTask(userId, input.taskId);
     const execution = (await store.taskExecutions(input.taskId)).find((x) => x.id === input.executionId);
     if (!task || !execution || !(await store.decide(execution.id, userId, input.approved))) {
       throw new Error("No pending approval found");

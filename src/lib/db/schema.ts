@@ -1,5 +1,5 @@
 import {
-  boolean, index, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uuid, bigint, date,
+  boolean, index, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uuid, bigint, date, unique,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid().primaryKey().defaultRandom();
@@ -8,6 +8,7 @@ const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow()
 export const users = pgTable("users", {
   id: id(),
   email: text().notNull().unique(),
+  passwordHash: text(),
   name: text(),
   createdAt: createdAt(),
 });
@@ -53,12 +54,14 @@ export const holdings = pgTable("holdings", {
   id: id(), userId: userId(), symbol: symbol(),
   shares: bigint({ mode: "number" }).notNull(),
   averagePrice: numeric().notNull(),
-});
+}, (t) => [unique().on(t.userId, t.symbol)]);
 
 export const alerts = pgTable("alerts", {
   id: id(), userId: userId(), symbol: symbol(),
   condition: jsonb().notNull(),
   active: boolean().notNull().default(true),
+  /** News alerts only notify about items published after this. */
+  checkedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
 });
 
@@ -116,5 +119,31 @@ export const reports = pgTable("reports", {
   taskId: uuid().references(() => agentTasks.id, { onDelete: "set null" }),
   title: text().notNull(),
   body: jsonb().notNull(),
+  createdAt: createdAt(),
+});
+
+export const sessions = pgTable("sessions", {
+  /** SHA-256 of the cookie token; the token itself is never stored. */
+  tokenHash: text().primaryKey(),
+  userId: userId(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: id(), userId: userId(),
+  message: text().notNull(),
+  url: text(),
+  read: boolean().notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.userId, t.createdAt)]);
+
+export const schedules = pgTable("schedules", {
+  id: id(), userId: userId(),
+  prompt: text().notNull(),
+  /** HH:MM in Asia/Jakarta. */
+  time: text().notNull(),
+  weekdaysOnly: boolean().notNull().default(true),
+  /** YYYY-MM-DD (Jakarta) of the last run. */
+  lastRunDay: text(),
   createdAt: createdAt(),
 });

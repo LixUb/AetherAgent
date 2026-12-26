@@ -1,9 +1,10 @@
 import "server-only";
 import YahooFinance from "yahoo-finance2";
 import {
-  barSchema, fundamentalsSchema, pointSchema, quoteSchema, statementSchema,
+  barSchema, fundamentalsSchema, pointSchema, quoteSchema,
   type MarketProvider, type Quote, type Range,
 } from "../types";
+import { mergeStatements, type RawRow } from "../statements";
 
 const client = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
 const INDEX = "^JKSE";
@@ -33,6 +34,15 @@ function toQuote(input: object): Quote | null {
     asOf: raw.regularMarketTime,
   });
   return parsed.success ? parsed.data : null;
+}
+
+/** One request per statement type keeps each query short. Exported for scripts/check-live.ts. */
+export function statementRows(symbol: string) {
+  const period1 = new Date(Date.now() - 6 * 365 * 86_400_000);
+  return Promise.all(
+    (["financials", "balance-sheet", "cash-flow"] as const).map(async (module) =>
+      (await client.fundamentalsTimeSeries(`${symbol}.JK`, { period1, type: "annual", module })) as unknown as RawRow[]),
+  );
 }
 
 export const yahooProvider: MarketProvider = {
@@ -108,24 +118,6 @@ export const yahooProvider: MarketProvider = {
   },
 
   async getStatements(symbol) {
-    const rows = await client.fundamentalsTimeSeries(`${symbol}.JK`, {
-      period1: new Date(Date.now() - 6 * 365 * 86_400_000),
-      type: "annual",
-      module: "all",
-    });
-    return rows.flatMap((row) => {
-      const x = row as unknown as Record<string, unknown>;
-      const s = statementSchema.safeParse({
-        date: x.date,
-        revenue: x.totalRevenue,
-        netIncome: x.netIncome,
-        totalAssets: x.totalAssets,
-        equity: x.stockholdersEquity,
-        totalDebt: x.totalDebt,
-        operatingCashFlow: x.operatingCashFlow,
-        freeCashFlow: x.freeCashFlow,
-      });
-      return s.success ? [s.data] : [];
-    }).sort((a, b) => a.date.getTime() - b.date.getTime());
+    return mergeStatements(await statementRows(symbol));
   },
 };

@@ -1,6 +1,6 @@
 # AetherAgent
 
-Market intelligence for the Indonesia Stock Exchange. **Status: Phase 3 (AI agent).**
+Market intelligence for the Indonesia Stock Exchange. **Status: Phase 5 (refinement).**
 
 ## Run
 
@@ -18,7 +18,16 @@ Set in `.env.local`, then restart:
     OPENROUTER_MODEL=a model that supports tools
 
 Models: https://openrouter.ai/models?supported_parameters=tools. Open http://localhost:3000/research.
-The agent only answers requests from this machine because there is no login yet. Do not deploy it publicly.
+You must be signed in. The agent only answers requests from this machine because it spends your model
+credit. The app has not had a security review; do not deploy it publicly.
+
+## Accounts, alerts and schedules
+
+Register at `/login`. The first account takes over data created before accounts existed. Further
+registrations are closed unless `ALLOW_REGISTRATION=true`. There is no password reset.
+
+Alerts and schedules are checked every minute **while the app is running**. Notifications appear in
+the app only (no email or push).
 
 ## Database
 
@@ -46,12 +55,27 @@ Microsoft Visual C++ Redistributable (x64), or use `npm run dev:webpack` (slower
 - Stock explorer: fundamental, technical and market cap filters, sorting, comparison of 2 to 4 stocks
 - Stock pages: candlesticks, volume, MA20/50/200, Bollinger, RSI, MACD, support and resistance, fundamentals, annual statements, related headlines
 - News: ANTARA feeds, filtered by keyword, ticker, category and date
-- AI research: planning, 11 tools, parallel calls, retries, cancel, approval before saving, saved conversations, reports and watchlists, audit log
+- Accounts, watchlists, manual portfolio with sector exposure and concentration warnings
+- Alerts (price, daily change, RSI, MACD, news), scheduled AI analysis, notification history, report download
+- AI research: planning, 15 tools, parallel calls, retries, cancel, approval before saving, saved conversations, reports and watchlists, audit log
+
+## Animation and accessibility
+
+GSAP (panel entrance and scroll reveals), Motion (page transitions and micro-interactions) and Lenis
+(smooth scrolling) all respect the reduced-motion setting. Prices and charts are never tweened.
+Pages passed an automated axe-core audit; no manual screen reader test has been done.
+
+## Security notes
+
+Done: hashed passwords and session tokens, per-user data checks, login throttling, security headers,
+approval before the agent changes data, localhost-only agent.
+Known limits: the CSP allows inline scripts; rate limits are in memory; no password reset or
+two-factor login; not reviewed by a third party. Keep it on your own machine.
 
 ## Not built yet
 
-Price alerts and scheduled monitoring (they need a background scheduler), accounts, watchlist editing,
-portfolio (Phase 4); GSAP, Motion, Lenis (Phase 5).
+shadcn/ui and React Bits components, sector index performance, market capitalization and transaction
+value for the whole exchange, foreign flow, market sentiment, live real-data verification.
 
 ## Data caveats
 

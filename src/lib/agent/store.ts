@@ -6,14 +6,6 @@ import type { ChatMessage } from "./llm";
 import type { AuditStore } from "./loop";
 import type { AgentEvent, Report, TaskStatus } from "./types";
 
-/** Single local user until authentication arrives in Phase 4. */
-export async function localUserId() {
-  const db = await getDb();
-  await db.insert(t.users).values({ email: "local@aetheragent" }).onConflictDoNothing();
-  const [user] = await db.select().from(t.users).where(eq(t.users.email, "local@aetheragent"));
-  return user.id;
-}
-
 export async function createTask(userId: string, conversationId: string | undefined, objective: string) {
   const db = await getDb();
   let id = conversationId;
@@ -30,10 +22,13 @@ export async function createTask(userId: string, conversationId: string | undefi
   return { conversationId: id, taskId: task.id, previous };
 }
 
-export async function getTask(taskId: string) {
+/** Returns the task only if it belongs to this user. */
+export async function getTask(userId: string, taskId: string) {
   const db = await getDb();
-  const [task] = await db.select().from(t.agentTasks).where(eq(t.agentTasks.id, taskId));
-  return task;
+  const [row] = await db.select({ task: t.agentTasks }).from(t.agentTasks)
+    .innerJoin(t.conversations, eq(t.agentTasks.conversationId, t.conversations.id))
+    .where(and(eq(t.agentTasks.id, taskId), eq(t.conversations.userId, userId)));
+  return row?.task;
 }
 
 export async function saveTask(
@@ -94,30 +89,17 @@ export async function saveReport(userId: string, taskId: string, report: Report)
   await db.insert(t.reports).values({ userId, taskId, title: report.title, body: report });
 }
 
-export async function saveWatchlist(userId: string, name: string, symbols: string[]) {
-  const db = await getDb();
-  await db.transaction(async (tx) => {
-    await tx.insert(t.stocks).values(symbols.map((s) => ({ symbol: s, name: s }))).onConflictDoNothing();
-    const [list] = await tx.insert(t.watchlists).values({ userId, name }).returning();
-    await tx.insert(t.watchlistItems).values(symbols.map((symbol) => ({ watchlistId: list.id, symbol })));
-  });
-}
-
 export async function workspace(userId: string) {
   const db = await getDb();
-  const [conversations, reports, lists, items] = await Promise.all([
+  const [conversations, reports] = await Promise.all([
     db.select().from(t.conversations).where(eq(t.conversations.userId, userId)).orderBy(desc(t.conversations.createdAt)).limit(30),
-    db.select().from(t.reports).where(eq(t.reports.userId, userId)).orderBy(desc(t.reports.createdAt)).limit(10),
-    db.select().from(t.watchlists).where(eq(t.watchlists.userId, userId)).orderBy(desc(t.watchlists.createdAt)).limit(10),
-    db.select().from(t.watchlistItems),
+    db.select().from(t.reports).where(eq(t.reports.userId, userId)).orderBy(desc(t.reports.createdAt)).limit(20),
   ]);
   return {
     conversations: conversations.map((c) => ({ id: c.id, title: c.title })),
     reports: reports.map((r) => ({ id: r.id, report: r.body as Report })),
-    watchlists: lists.map((l) => ({ id: l.id, name: l.name, symbols: items.filter((i) => i.watchlistId === l.id).map((i) => i.symbol) })),
   };
 }
-export type Workspace = Awaited<ReturnType<typeof workspace>>;
 
 export async function conversationEvents(userId: string, conversationId: string) {
   const db = await getDb();

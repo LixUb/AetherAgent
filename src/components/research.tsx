@@ -1,5 +1,6 @@
 "use client";
 
+import * as m from "motion/react-m";
 import { Check, Circle, LoaderCircle, Wrench, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -9,12 +10,12 @@ import { UiBlock } from "./agent-view";
 const button = "rounded border border-line bg-raised px-3 py-1.5 text-sm disabled:opacity-40";
 const EXAMPLE = "Find Indonesian banking stocks with strong fundamentals, compare their valuation, analyze their technical trends, and identify the most interesting candidates.";
 
-function Plan({ steps }: { steps: PlanStep[] }) {
+function Plan({ steps, running }: { steps: PlanStep[]; running: boolean }) {
   return (
     <ol aria-label="Plan" className="space-y-1 rounded-lg border border-ai/40 p-3 text-sm">
       {steps.map((s, i) => {
-        const Icon = s.status === "done" ? Check : s.status === "active" ? LoaderCircle : Circle;
-        return <li key={i} className="flex gap-2"><Icon aria-label={s.status} className="mt-0.5 size-4 shrink-0 text-ai" />{s.title}</li>;
+        const Icon = s.status === "done" ? Check : s.status === "active" && running ? LoaderCircle : Circle;
+        return <li key={i} className="flex gap-2"><Icon aria-label={s.status} className={`mt-0.5 size-4 shrink-0 text-ai ${s.status === "active" && running ? "animate-spin motion-reduce:animate-none" : ""}`} />{s.title}</li>;
       })}
     </ol>
   );
@@ -83,14 +84,14 @@ export function Research({ initialPrompt }: { initialPrompt: string }) {
   return (
     <div className="space-y-4">
       <OpenBridge onOpen={open} disabled={busy} onNew={() => { setEvents([]); setConversationId(undefined); setError(undefined); }} />
-      <div className="space-y-3" aria-live="polite">
+      <div className="space-y-3" role="log" aria-label="Conversation" aria-busy={busy}>
         {!events.length && (
           <button className="text-left text-sm text-muted hover:text-fg" onClick={() => setDraft(EXAMPLE)}>Try: {EXAMPLE}</button>
         )}
         {events.map((e, i) => {
           if (e.type === "user") return <p key={i} className="ml-auto w-fit max-w-[85%] rounded-lg bg-raised px-3 py-2 text-sm">{e.text}</p>;
           if (e.type === "text") return <p key={i} className="text-sm leading-6 whitespace-pre-wrap">{e.text}</p>;
-          if (e.type === "plan") return stale.has(i) ? null : <Plan key={i} steps={e.steps} />;
+          if (e.type === "plan") return stale.has(i) ? null : <Plan key={i} steps={e.steps} running={busy} />;
           if (e.type === "tool_start") {
             if (e.tool === "update_plan") return null;
             const end = ends.get(e.id);
@@ -112,7 +113,7 @@ export function Research({ initialPrompt }: { initialPrompt: string }) {
             const choice = decided.get(e.id);
             const send = (approved: boolean) => stream("/api/agent/approve", { taskId: e.taskId, executionId: e.id, approved });
             return (
-              <div key={i} className="space-y-2 rounded-lg border border-warn/60 p-3 text-sm">
+              <m.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2 rounded-lg border border-warn/60 p-3 text-sm">
                 <p className="font-medium text-warn">{choice === undefined ? "Approval needed" : choice ? "Approved" : "Rejected"}</p>
                 <p>{e.summary}</p>
                 <details className="text-xs text-muted"><summary className="cursor-pointer">Parameters ({e.tool})</summary>
@@ -123,7 +124,7 @@ export function Research({ initialPrompt }: { initialPrompt: string }) {
                     <button className={button} disabled={busy} onClick={() => send(false)}>Reject</button>
                   </div>
                 )}
-              </div>
+              </m.div>
             );
           }
           if (e.type === "status") {
