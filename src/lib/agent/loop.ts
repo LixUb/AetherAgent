@@ -23,6 +23,19 @@ export interface Run {
 
 const TIMEOUT_MS = 45_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Sleep that ends at once when the user presses Stop. */
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", stop, { once: true });
+  });
 const message = (e: unknown) =>
   e instanceof z.ZodError ? `Invalid data: ${z.prettifyError(e)}` : e instanceof Error ? e.message : String(e);
 
@@ -94,8 +107,10 @@ async function complete(run: Run, specs: ReturnType<typeof toSpec>[]) {
     } catch (e) {
       const retryable = e instanceof LlmError ? e.retryable : /fetch failed/.test(message(e));
       // Never retry after text was shown: it would be duplicated.
-      if (!retryable || streamed || attempt >= 2 || run.ctx.signal.aborted) throw e;
-      await sleep((run.retryDelayMs ?? 800) * (attempt + 1));
+      const wait = e instanceof LlmError ? e.retryAfterMs : undefined;
+      // Per-minute limits need more, longer attempts than a transient failure.
+      if (!retryable || streamed || attempt >= (wait ? 5 : 2) || run.ctx.signal.aborted) throw e;
+      await pause(wait ?? (run.retryDelayMs ?? 800) * (attempt + 1), run.ctx.signal);
     }
   }
 }
@@ -110,7 +125,10 @@ export async function runAgent(run: Run): Promise<TaskStatus> {
       run.messages.push({ role: "assistant", content: reply.content });
       return "completed";
     }
-    run.messages.push({ role: "assistant", content: reply.content || null, tool_calls: reply.toolCalls });
+    run.messages.push({
+      role: "assistant", content: reply.content || null, tool_calls: reply.toolCalls,
+      ...(reply.reasoning && { reasoning_content: reply.reasoning }),
+    });
 
     // Register calls in order, then run independent reads in parallel.
     let waiting = false;

@@ -83,3 +83,25 @@ test("stream parser joins split chunks and tool arguments", async () => {
   assert.deepEqual(out.toolCalls, [call("c1", "read", '{"s":1}')]);
   await assert.rejects(readCompletionStream(stream([sse[0]]), () => {}), LlmError);
 });
+
+test("waits out rate limits, keeps reasoning with tool calls, and Stop ends the wait", async () => {
+  const { run, messages } = setup([]);
+  let n = 0;
+  run.llm = {
+    complete: async () => {
+      if (n++ < 4) throw new LlmError("429", true, 1);
+      return n === 5
+        ? { content: "", reasoning: "r", toolCalls: [call("a", "read", '{"s":"a"}')] }
+        : { content: "done", toolCalls: [] };
+    },
+  };
+  assert.equal(await runAgent(run), "completed");
+  assert.ok(messages.some((m) => m.role === "assistant" && m.reasoning_content === "r"));
+
+  const stopped = setup([]).run;
+  const stop = new AbortController();
+  stopped.ctx.signal = stop.signal;
+  stopped.llm = { complete: async () => { throw new LlmError("429", true, 60_000); } };
+  setTimeout(() => stop.abort(), 10);
+  await assert.rejects(runAgent(stopped));
+});

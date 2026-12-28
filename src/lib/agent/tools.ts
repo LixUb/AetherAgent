@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { fmtCompact, fmtNumber, fmtOpt, fmtPct, fmtSigned } from "../format";
 import { breadth, movers } from "../market/analytics";
-import { supportResistance, technicalSnapshot } from "../market/indicators";
+import { lastMonths, supportResistance, technicalSnapshot } from "../market/indicators";
 import { loadRows } from "../market/screen-data";
 import { screen, SORT_KEYS, type ScreenRow } from "../market/screener";
 import { getBars, getFundamentals, getIndex, getTrackedQuotes } from "../market/service";
@@ -57,17 +57,17 @@ export const tools = [
   }),
   defineTool({
     name: "get_stock_price",
-    description: "Latest price and daily history summary for one stock.",
-    input: z.object({ symbol, days: z.number().int().min(20).max(500).default(125) }),
+    description: "Latest price and daily history summary for one stock over the last N calendar months.",
+    input: z.object({ symbol, months: z.number().int().min(1).max(24).default(6) }),
     output: anyOutput,
-    run: async ({ symbol, days }) => {
+    run: async ({ symbol, months }) => {
       const result = await getBars(symbol);
-      const bars = result.data.slice(-days);
+      const bars = lastMonths(result.data, months);
       if (!bars.length) throw new Error(`No price history for ${symbol}`);
       const last = bars.at(-1)!;
       return {
         data: tag(result, {
-          symbol, lastClose: last.close, lastDate: new Date(last.date).toISOString().slice(0, 10), sessions: bars.length,
+          symbol, months, firstDate: new Date(bars[0].date).toISOString().slice(0, 10), lastClose: last.close, lastDate: new Date(last.date).toISOString().slice(0, 10), sessions: bars.length,
           periodChangePct: (last.close / bars[0].close - 1) * 100,
           high: Math.max(...bars.map((b) => b.high)), low: Math.min(...bars.map((b) => b.low)),
         }),

@@ -3,6 +3,7 @@ import { LlmError, type LlmProvider, type ToolCall } from "./llm.ts";
 /** Reads an OpenAI-style server-sent event stream. */
 export async function readCompletionStream(body: ReadableStream<Uint8Array>, onText: (t: string) => void) {
   let content = "";
+  let reasoning = ""; // never shown; some models require it back with their tool calls
   let buffer = "";
   let finished = false;
   const calls: ToolCall[] = [];
@@ -21,6 +22,7 @@ export async function readCompletionStream(body: ReadableStream<Uint8Array>, onT
     if (choice?.finish_reason) finished = true;
     if (choice?.finish_reason === "length") throw new LlmError("The model hit its output limit", false);
     const delta = choice?.delta;
+    reasoning += delta?.reasoning_content ?? "";
     if (delta?.content) {
       content += delta.content;
       onText(delta.content);
@@ -47,6 +49,7 @@ export async function readCompletionStream(body: ReadableStream<Uint8Array>, onT
   if (!finished) throw new LlmError("The model stream ended early", true);
   return {
     content,
+    reasoning: reasoning || undefined,
     toolCalls: calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || `call_${Date.now()}_${i}` })),
   };
 }
@@ -63,7 +66,10 @@ export function openRouter(config: { apiKey: string; model: string; baseUrl?: st
       });
       if (!res.ok || !res.body) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
-        throw new LlmError(`OpenRouter HTTP ${res.status}: ${detail}`, res.status === 429 || res.status >= 500);
+        const limited = res.status === 429;
+        const seconds = Number(res.headers.get("retry-after")) || 15;
+        throw new LlmError(`Model API HTTP ${res.status}: ${detail}`, limited || res.status >= 500,
+          limited ? Math.min(seconds, 60) * 1000 : undefined);
       }
       return readCompletionStream(res.body, onText);
     },

@@ -17,4 +17,23 @@ export async function register() {
       (e) => console.error("[monitor]", e.message),
     );
   }, every);
+  void listenTelegram();
+}
+
+/** Long polling, so button presses work without a public address. */
+async function listenTelegram() {
+  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) return;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await wait(5000); // let the server start listening
+  for (;;) {
+    try {
+      const res = await fetch(`http://localhost:${process.env.PORT || 3000}/api/telegram`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` },
+      });
+      if (!res.ok) await wait(10_000);
+    } catch {
+      await wait(10_000);
+    }
+  }
 }

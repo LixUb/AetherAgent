@@ -12,7 +12,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "dev:webpack": "next dev --webpack -H localhost",
-    "check:live": "tsx --conditions=react-server scripts/check-live.ts"
+    "check:live": "tsx --conditions=react-server scripts/check-live.ts",
+    "check:llm": "tsx scripts/check-llm.ts",
+    "telegram:id": "tsx scripts/telegram-id.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

@@ -113,3 +113,11 @@ export function technicalSnapshot(closes: readonly number[]) {
   };
 }
 export type Technicals = ReturnType<typeof technicalSnapshot>;
+
+/** Bars from the last N calendar months, counted back from the latest bar. */
+export function lastMonths<T extends { date: Date | string }>(bars: T[], months: number): T[] {
+  if (!bars.length) return bars;
+  const cutoff = new Date(bars[bars.length - 1].date);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
+  return bars.filter((b) => new Date(b.date) >= cutoff);
+}

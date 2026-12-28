@@ -92,3 +92,5 @@ Planned: shadcn/ui, Reachbits, GSAP, Motion, Lenis, Redis if needed.
 
 Keys live in `.env.local` (git-ignored) and are read server-side through `src/lib/env.ts`.
 Never commit them or expose them to the client.
+
+Telegram: src/lib/{telegram,bot,owner,signals}.ts, src/lib/agent/relay.ts. Only the configured chat id is obeyed; approvals reuse resolveApproval.

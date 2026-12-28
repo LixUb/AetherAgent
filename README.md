@@ -85,3 +85,15 @@ provider, before publishing the app. Add one by implementing `MarketProvider`
 (`src/lib/market/types.ts`).
 
 News comes from ANTARA RSS feeds; check their terms of use (https://www.antaranews.com/ketentuan-penggunaan) before publishing.
+
+## Telegram
+
+1. In Telegram, open @BotFather, send `/newbot`, and put the token in `.env.local` as `TELEGRAM_BOT_TOKEN`.
+2. Send any message to your new bot, run `npm run telegram:id`, and add the `TELEGRAM_CHAT_ID` line it prints.
+3. Restart the app and send `/cek` to the bot.
+
+While the app runs, it watches your watchlists and holdings (daily move of 3% or more, RSI 70/30, MACD cross,
+holding loss of 8%, new headlines), sends alerts and scheduled reports, and asks for approval with buttons.
+Commands: `/cek`, `/porto`, `/alert`, `/berita BBCA`, `/baru`, `/help`; any other text is a question for the AI.
+It only listens to the configured chat. It cannot buy or sell anything.
+Market data and your holdings reach Telegram, and the model provider when AI review is on.
