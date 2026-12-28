@@ -1,40 +1,44 @@
-import { fmtNumber } from "@/lib/format";
+"use client";
+
+import { CandlestickSeries, createChart } from "lightweight-charts";
+import { useEffect, useRef } from "react";
+import { toCandles } from "@/lib/candles";
 import type { PricePoint } from "@/lib/market/types";
 
-const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Jakarta" });
+const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" });
+const MAX_CANDLES = 60;
 
 export function LineChart({ points, label }: { points: PricePoint[]; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const size = Math.max(1, Math.ceil(points.length / MAX_CANDLES));
+
+  useEffect(() => {
+    if (!ref.current) return;
+    const chart = createChart(ref.current, {
+      autoSize: true,
+      layout: { background: { color: "transparent" }, textColor: "#8b93a1" },
+      grid: { vertLines: { visible: false }, horzLines: { color: "#1b1e24" } },
+      timeScale: { borderColor: "#23272f" },
+      rightPriceScale: { borderColor: "#23272f" },
+      handleScroll: false,
+      handleScale: false,
+    });
+    // One row per day: the chart rejects duplicate times.
+    const days = new Map(points.map((p) => [isoDay.format(p.date), p.close]));
+    chart.addSeries(CandlestickSeries, {
+      upColor: "#35c48a", downColor: "#f26669", wickUpColor: "#35c48a", wickDownColor: "#f26669", borderVisible: false,
+    }).setData(toCandles([...days].map(([time, value]) => ({ time, value })), size));
+    chart.timeScale().fitContent();
+    return () => chart.remove();
+  }, [points, size]);
+
   if (points.length < 2) return <p className="py-10 text-center text-sm text-muted">Not enough history.</p>;
-  const closes = points.map((p) => p.close);
-  const min = Math.min(...closes);
-  const max = Math.max(...closes);
-  const span = max - min || 1;
-  const t0 = points[0].date.getTime();
-  const dt = points[points.length - 1].date.getTime() - t0 || 1;
-  const path = points
-    .map((p, i) => {
-      const x = ((p.date.getTime() - t0) / dt) * 100;
-      const y = 100 - ((p.close - min) / span) * 100;
-      return `${i ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`;
-    })
-    .join("");
-  const up = closes[closes.length - 1] >= closes[0];
 
   return (
     <figure>
-      <div className="flex gap-2">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label}
-          className={`h-56 w-full overflow-visible ${up ? "text-up" : "text-down"}`}>
-          <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="flex flex-col justify-between font-mono text-xs text-muted">
-          <span>{fmtNumber(max)}</span>
-          <span>{fmtNumber(min)}</span>
-        </div>
-      </div>
-      <figcaption className="mt-2 flex justify-between text-xs text-muted">
-        <span>{day.format(points[0].date)}</span>
-        <span>{day.format(points[points.length - 1].date)}</span>
+      <div ref={ref} className="h-56 w-full" role="img" aria-label={label} />
+      <figcaption className="mt-2 text-xs text-muted">
+        Candles built from closing prices, {size === 1 ? "1 session" : `${size} sessions`} each.
       </figcaption>
     </figure>
   );
